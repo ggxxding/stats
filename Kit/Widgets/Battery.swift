@@ -296,8 +296,8 @@ public class BatteryWidget: WidgetWrapper {
         let bottom = self.textCache.entry(second, key: "two", attributes: attributes)
         let rowWidth = max(top.width, bottom.width)
         
-        top.string.draw(with: CGRect(x: x, y: rowHeight+1, width: rowWidth, height: rowHeight))
-        bottom.string.draw(with: CGRect(x: x, y: 1, width: rowWidth, height: rowHeight))
+        top.string.draw(with: CGRect(x: x, y: rowHeight+2, width: rowWidth, height: rowHeight))
+        bottom.string.draw(with: CGRect(x: x, y: 0, width: rowWidth, height: rowHeight))
         
         return rowWidth
     }
@@ -615,8 +615,8 @@ public class BatteryDetailsWidget: WidgetWrapper {
         let bottom = self.textCache.entry(second, key: "two", attributes: attributes)
         let rowWidth = max(top.width, bottom.width)
         
-        top.string.draw(with: CGRect(x: x, y: rowHeight+1, width: rowWidth, height: rowHeight))
-        bottom.string.draw(with: CGRect(x: x, y: 1, width: rowWidth, height: rowHeight))
+        top.string.draw(with: CGRect(x: x, y: rowHeight+2, width: rowWidth, height: rowHeight))
+        bottom.string.draw(with: CGRect(x: x, y: 0, width: rowWidth, height: rowHeight))
         
         return rowWidth
     }

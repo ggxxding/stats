@@ -180,5 +180,79 @@ class KitTests: XCTestCase {
         let twoCols = StackWidget(title: "Sensors", config: ["Preview": ["Values": "2 K,4 K,45°,41°"]], preview: true)
         _ = twoCols.dataWithPDF(inside: twoCols.bounds)
         XCTAssertEqual(twoCols.shadowSize.width, 17 + Constants.Widget.spacing + 17)
+        
+        let parent = NSView(frame: NSRect(x: 0, y: 0, width: 20, height: 22))
+        parent.addSubview(singleCol)
+        let rep = try XCTUnwrap(parent.bitmapImageRepForCachingDisplay(in: parent.bounds))
+        parent.cacheDisplay(in: parent.bounds, to: rep)
+        // Midline of 22pt menu bar is y=11pt; in bitmap coordinates (top=0) verify clear middle gap
+        let scale = CGFloat(rep.pixelsHigh) / parent.bounds.height
+        let midPixelY = Int((parent.bounds.height / 2) * scale)
+        var midMaxAlpha: CGFloat = 0
+        for px in 0..<rep.pixelsWide {
+            midMaxAlpha = max(midMaxAlpha, rep.colorAt(x: px, y: midPixelY)?.alphaComponent ?? 0)
+        }
+        XCTAssertEqual(midMaxAlpha, 0, accuracy: 0.05)
+    }
+    
+    func testSpeedWidgetTwoRowDotsAndArrowsLayout() throws {
+        let dotsTitle = "UnitTestSpeedDots"
+        defer {
+            Store.shared.remove("\(dotsTitle)_speed_value")
+            Store.shared.remove("\(dotsTitle)_speed_icon")
+            Store.shared.remove("\(dotsTitle)_speed_mode")
+            Store.shared.remove("\(dotsTitle)_speed_iconColor")
+            Store.shared.remove("\(dotsTitle)_speed_displayValue")
+        }
+        Store.shared.set(key: "\(dotsTitle)_speed_value", value: false)
+        Store.shared.set(key: "\(dotsTitle)_speed_icon", value: "dots")
+        Store.shared.set(key: "\(dotsTitle)_speed_mode", value: "twoRows")
+        Store.shared.set(key: "\(dotsTitle)_speed_iconColor", value: "default")
+        Store.shared.set(key: "\(dotsTitle)_speed_displayValue", value: "oi")
+        
+        let dotsWidget = SpeedWidget(title: dotsTitle, config: nil, preview: false)
+        // Top (output) idle -> hollow ring; bottom (input) active -> filled circle
+        dotsWidget.setValue(input: 4096, output: 0)
+        _ = dotsWidget.dataWithPDF(inside: dotsWidget.bounds)
+        XCTAssertEqual(dotsWidget.shadowSize.width, 8)
+        
+        let dotsRep = try XCTUnwrap(dotsWidget.bitmapImageRepForCachingDisplay(in: dotsWidget.bounds))
+        dotsWidget.cacheDisplay(in: dotsWidget.bounds, to: dotsRep)
+        let dotScale = CGFloat(dotsRep.pixelsHigh) / dotsWidget.bounds.height
+        let centerX = Int(4 * dotScale)
+        // In NSBitmapImageRep (y=0 at top): top dot center is at 4pt from top; top edge at 0.5pt; bottom dot center at 14pt from top
+        let topCenterAlpha = dotsRep.colorAt(x: centerX, y: Int(4 * dotScale))?.alphaComponent ?? 1
+        let topRingEdgeAlpha = dotsRep.colorAt(x: centerX, y: Int(0.5 * dotScale))?.alphaComponent ?? 0
+        let midGapAlpha = dotsRep.colorAt(x: centerX, y: Int(9 * dotScale))?.alphaComponent ?? 1
+        let bottomCenterAlpha = dotsRep.colorAt(x: centerX, y: Int(14 * dotScale))?.alphaComponent ?? 0
+        XCTAssertEqual(topCenterAlpha, 0, accuracy: 0.05)
+        XCTAssertGreaterThan(topRingEdgeAlpha, 0.2)
+        XCTAssertEqual(midGapAlpha, 0, accuracy: 0.05)
+        XCTAssertGreaterThan(bottomCenterAlpha, 0.8)
+        
+        let arrowsTitle = "UnitTestSpeedArrows"
+        defer {
+            Store.shared.remove("\(arrowsTitle)_speed_value")
+            Store.shared.remove("\(arrowsTitle)_speed_icon")
+            Store.shared.remove("\(arrowsTitle)_speed_mode")
+        }
+        Store.shared.set(key: "\(arrowsTitle)_speed_value", value: false)
+        Store.shared.set(key: "\(arrowsTitle)_speed_icon", value: "arrows")
+        Store.shared.set(key: "\(arrowsTitle)_speed_mode", value: "twoRows")
+        
+        let arrowsWidget = SpeedWidget(title: arrowsTitle, config: ["Symbols": ["Input": "D", "Output": "U"]], preview: false)
+        arrowsWidget.setValue(input: 4096, output: 4096)
+        let arrowsRep = try XCTUnwrap(arrowsWidget.bitmapImageRepForCachingDisplay(in: arrowsWidget.bounds))
+        arrowsWidget.cacheDisplay(in: arrowsWidget.bounds, to: arrowsRep)
+        let arrowScale = CGFloat(arrowsRep.pixelsHigh) / arrowsWidget.bounds.height
+        // Middle 4pt zone [7pt..11pt] should be completely clear between top and bottom arrows
+        for ptY in stride(from: 7.5, through: 10.5, by: 0.5) {
+            let py = Int(ptY * arrowScale)
+            var rowAlpha: CGFloat = 0
+            for px in 0..<arrowsRep.pixelsWide {
+                rowAlpha = max(rowAlpha, arrowsRep.colorAt(x: px, y: py)?.alphaComponent ?? 0)
+            }
+            XCTAssertEqual(rowAlpha, 0, accuracy: 0.05)
+        }
     }
 }

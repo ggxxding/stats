@@ -80,8 +80,8 @@ public class MemoryWidget: WidgetWrapper {
         var width: CGFloat = self.width
         var x: CGFloat = 0
         
-        let freeY: CGFloat = !self.orderReversedState ? rowHeight+1 : 1
-        let usedY: CGFloat = !self.orderReversedState ? 1 : rowHeight+1
+        let freeY: CGFloat = !self.orderReversedState ? rowHeight+2 : 0
+        let usedY: CGFloat = !self.orderReversedState ? 0 : rowHeight+2
         
         let style = NSMutableParagraphStyle()
         style.alignment = .right

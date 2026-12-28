@@ -225,9 +225,9 @@ public class StackWidget: WidgetWrapper {
             width = self.columnWidth(max(top.width, bottom?.width ?? 0), key: key, minimumTextWidth: 16.5)
         }
         
-        top.string.draw(with: CGRect(x: x, y: rowHeight+1, width: width, height: rowHeight))
+        top.string.draw(with: CGRect(x: x, y: rowHeight+2, width: width, height: rowHeight))
         if let bottom {
-            bottom.string.draw(with: CGRect(x: x, y: 1, width: width, height: rowHeight))
+            bottom.string.draw(with: CGRect(x: x, y: 0, width: width, height: rowHeight))
         }
         
         return width

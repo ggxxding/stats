@@ -339,16 +339,17 @@ public class SpeedWidget: WidgetWrapper {
     // MARK: - two rows
     
     private func drawTwoRows() -> CGFloat {
-        var width: CGFloat = 7
-        var x: CGFloat = 7
-        
-        if self.iconAlignmentState == "right" {
-            x = 0
+        let iconSlotWidth: CGFloat
+        switch self.icon {
+        case "none":
+            iconSlotWidth = 0
+        case "dots":
+            iconSlotWidth = self.valueState ? 9 : (8 + Constants.Widget.margin.x*2)
+        default:
+            iconSlotWidth = 7
         }
-        if self.icon == "none" {
-            x = 0
-            width = 0
-        }
+        var width: CGFloat = iconSlotWidth
+        let x: CGFloat = self.iconAlignmentState == "right" ? 0 : iconSlotWidth
         
         if self.valueState {
             var rowWidth: CGFloat = self.unitsState == "none" ? 30 : (self.unitsState == "short" ? 36 : 48)
@@ -367,8 +368,8 @@ public class SpeedWidget: WidgetWrapper {
                 NSAttributedString.Key.paragraphStyle: style
             ]
             
-            let inputY: CGFloat = self.displayValueState == "io" ? rowHeight + 1 : 1
-            let outputY: CGFloat = self.displayValueState == "io" ? 1 : rowHeight + 1
+            let inputY: CGFloat = self.displayValueState == "io" ? rowHeight + 2 : 0
+            let outputY: CGFloat = self.displayValueState == "io" ? 0 : rowHeight + 2
             let omitUnits = self.unitsState == "none"
             let shortUnits = self.unitsState == "short"
             
@@ -407,72 +408,90 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     private func drawDots(_ width: CGFloat) {
-        let rowHeight: CGFloat = self.frame.height / 2
-        let size: CGFloat = 6
-        let y: CGFloat = (rowHeight-size)/2
-        let x: CGFloat = self.iconAlignmentState == "left" ? Constants.Widget.margin.x : Constants.Widget.margin.x+(width-6)
-        let inputY: CGFloat = self.displayValueState == "io" ? 10.5 : y-0.2
-        let outputdY: CGFloat = self.displayValueState == "io" ? y-0.2 : 10.5
+        let size: CGFloat = 8
+        let x: CGFloat = self.iconAlignmentState == "left" ? Constants.Widget.margin.x : (width - size - Constants.Widget.margin.x)
+        let topY: CGFloat = max(0, self.frame.height - size)
+        let bottomY: CGFloat = 0
+        let inputY: CGFloat = self.displayValueState == "io" ? topY : bottomY
+        let outputY: CGFloat = self.displayValueState == "io" ? bottomY : topY
         
-        var inputCircle = NSBezierPath()
-        inputCircle = NSBezierPath(ovalIn: CGRect(x: x, y: inputY, width: size, height: size))
-        self.inputColor(self.iconColorState).set()
-        inputCircle.fill()
+        self.drawTwoRowDot(x: x, y: inputY, size: size, value: self.inputValue, color: self.inputColor(self.iconColorState))
+        self.drawTwoRowDot(x: x, y: outputY, size: size, value: self.outputValue, color: self.outputColor(self.iconColorState))
+    }
+    
+    private func drawTwoRowDot(x: CGFloat, y: CGFloat, size: CGFloat, value: Int64, color: NSColor) {
+        if self.iconColorState == "default" && value < 1024 {
+            let lineWidth: CGFloat = 1.0
+            let inset: CGFloat = lineWidth / 2
+            let ring = NSBezierPath(ovalIn: CGRect(x: x + inset, y: y + inset, width: size - lineWidth, height: size - lineWidth))
+            (self.isDarkMode ? NSColor.white : NSColor.black).withAlphaComponent(0.5).setStroke()
+            ring.lineWidth = lineWidth
+            ring.stroke()
+            return
+        }
         
-        var outputCircle = NSBezierPath()
-        outputCircle = NSBezierPath(ovalIn: CGRect(x: x, y: outputdY, width: size, height: size))
-        self.outputColor(self.iconColorState).set()
-        outputCircle.fill()
+        let circle = NSBezierPath(ovalIn: CGRect(x: x, y: y, width: size, height: size))
+        color.setFill()
+        circle.fill()
     }
     
     private func drawArrows(_ width: CGFloat) {
-        let arrowAngle = CGFloat(Double.pi / 5)
-        let half = self.frame.size.height / 2
-        let scaleFactor = NSScreen.main?.backingScaleFactor ?? 1
+        let arrowAngle = CGFloat(Double.pi / 4)
+        let rowHeight = self.frame.size.height / 2
         let lineWidth: CGFloat = 1
-        let arrowSize: CGFloat = 3 + (scaleFactor/2)
-        var x = Constants.Widget.margin.x + arrowSize + (lineWidth / 2)
-        if self.iconAlignmentState == "right" {
-            x += (width-7)
+        let arrowSize: CGFloat = 3.2
+        let halfArrowWidth: CGFloat = 2.8
+        let x: CGFloat
+        if !self.valueState {
+            x = width / 2
+        } else if self.iconAlignmentState == "left" {
+            x = Constants.Widget.margin.x + halfArrowWidth
+        } else {
+            x = width - Constants.Widget.margin.x - halfArrowWidth
         }
         
-        let inputYStart: CGFloat = self.displayValueState == "io" ? self.frame.size.height : half - Constants.Widget.spacing/2
-        let inputYEnd: CGFloat = self.displayValueState == "io" ? (half + Constants.Widget.spacing/2)+1 : 1
+        let topLow: CGFloat = rowHeight + 2.75
+        let topHigh: CGFloat = min(self.frame.size.height - 0.75, rowHeight + 8.25)
+        let bottomLow: CGFloat = 0.75
+        let bottomHigh: CGFloat = 6.25
         
-        let outputYStart: CGFloat = self.displayValueState == "io" ? 0 : half + Constants.Widget.spacing/2
-        let uploadYEnd: CGFloat = self.displayValueState == "io" ? (half - Constants.Widget.spacing/2)-1 : self.frame.size.height-1
+        let inputYStart: CGFloat = self.displayValueState == "io" ? topHigh : bottomHigh
+        let inputYEnd: CGFloat = self.displayValueState == "io" ? topLow : bottomLow
+        
+        let outputYStart: CGFloat = self.displayValueState == "io" ? bottomLow : topLow
+        let outputYEnd: CGFloat = self.displayValueState == "io" ? bottomHigh : topHigh
         
         let inputArrow = NSBezierPath()
+        inputArrow.lineCapStyle = .round
+        inputArrow.lineJoinStyle = .round
         inputArrow.addArrow(
             start: CGPoint(x: x, y: inputYStart),
             end: CGPoint(x: x, y: inputYEnd),
             pointerLineLength: arrowSize,
             arrowAngle: arrowAngle
         )
-        
         self.inputColor(self.iconColorState).set()
         inputArrow.lineWidth = lineWidth
         inputArrow.stroke()
-        inputArrow.close()
         
         let outputArrow = NSBezierPath()
+        outputArrow.lineCapStyle = .round
+        outputArrow.lineJoinStyle = .round
         outputArrow.addArrow(
             start: CGPoint(x: x, y: outputYStart),
-            end: CGPoint(x: x, y: uploadYEnd),
+            end: CGPoint(x: x, y: outputYEnd),
             pointerLineLength: arrowSize,
             arrowAngle: arrowAngle
         )
-        
         self.outputColor(self.iconColorState).set()
         outputArrow.lineWidth = lineWidth
         outputArrow.stroke()
-        outputArrow.close()
     }
     
     private func drawChars(_ width: CGFloat) {
         let rowHeight: CGFloat = self.frame.height / 2
-        let inputY: CGFloat = self.displayValueState == "io" ? rowHeight+1 : 1
-        let outputY: CGFloat = self.displayValueState == "io" ? 1 : rowHeight+1
+        let inputY: CGFloat = self.displayValueState == "io" ? rowHeight+2 : 0
+        let outputY: CGFloat = self.displayValueState == "io" ? 0 : rowHeight+2
         let x: CGFloat = self.iconAlignmentState == "left" ? Constants.Widget.margin.x : Constants.Widget.margin.x+(width-6)
         
         let inputAttributes = [
