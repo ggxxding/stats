@@ -171,4 +171,14 @@ class KitTests: XCTestCase {
         _ = multi.dataWithPDF(inside: multi.bounds)
         XCTAssertEqual(multi.shadowSize.width, 22)
     }
+    
+    func testStackWidgetCompactTwoRowsAndMultiColumn() throws {
+        let singleCol = StackWidget(title: "Sensors", config: ["Preview": ["Values": "45°,41°"]], preview: true)
+        _ = singleCol.dataWithPDF(inside: singleCol.bounds)
+        XCTAssertEqual(singleCol.shadowSize.width, 17)
+        
+        let twoCols = StackWidget(title: "Sensors", config: ["Preview": ["Values": "2 K,4 K,45°,41°"]], preview: true)
+        _ = twoCols.dataWithPDF(inside: twoCols.bounds)
+        XCTAssertEqual(twoCols.shadowSize.width, 17 + Constants.Widget.spacing + 17)
+    }
 }

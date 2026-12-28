@@ -27,7 +27,10 @@ class ApplicationSettings: NSStackView {
         set { Store.shared.set(key: "CombinedModules", value: newValue) }
     }
     private var combinedModulesSpacing: String {
-        get { Store.shared.string(key: "CombinedModules_spacing", defaultValue: "none") }
+        get {
+            migrateCombinedModulesSpacingIfNeeded()
+            return Store.shared.string(key: "CombinedModules_spacing", defaultValue: CombinedModulesDefaultSpacing)
+        }
         set { Store.shared.set(key: "CombinedModules_spacing", value: newValue) }
     }
     private var combinedModulesSeparator: Bool {

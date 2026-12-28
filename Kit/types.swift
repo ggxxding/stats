@@ -66,10 +66,13 @@ public let TemperatureUnits: [KeyValue_t] = [
     KeyValue_t(key: "fahrenheit", value: "Fahrenheit", additional: UnitTemperature.fahrenheit)
 ]
 
+public let CombinedModulesDefaultSpacing = "2.5"
 public let CombinedModulesSpacings: [KeyValue_t] = [
     KeyValue_t(key: "none", value: "None"),
     KeyValue_t(key: "1", value: "1", additional: 1),
+    KeyValue_t(key: "1.5", value: "1.5", additional: 1.5),
     KeyValue_t(key: "2", value: "2", additional: 2),
+    KeyValue_t(key: "2.5", value: "2.5", additional: 2.5),
     KeyValue_t(key: "3", value: "3", additional: 3),
     KeyValue_t(key: "4", value: "4", additional: 4),
     KeyValue_t(key: "5", value: "5", additional: 5),
@@ -77,6 +80,15 @@ public let CombinedModulesSpacings: [KeyValue_t] = [
     KeyValue_t(key: "7", value: "7", additional: 7),
     KeyValue_t(key: "8", value: "8", additional: 8)
 ]
+
+public func migrateCombinedModulesSpacingIfNeeded() {
+    guard !Store.shared.bool(key: "CombinedModules_spacing_v2", defaultValue: false) else { return }
+    let existing = Store.shared.string(key: "CombinedModules_spacing", defaultValue: "")
+    if existing.isEmpty || existing == "none" {
+        Store.shared.set(key: "CombinedModules_spacing", value: CombinedModulesDefaultSpacing)
+    }
+    Store.shared.set(key: "CombinedModules_spacing_v2", value: true)
+}
 
 public let PublicIPAddressRefreshIntervals: [KeyValue_t] = [
     KeyValue_t(key: "never", value: "Never"),

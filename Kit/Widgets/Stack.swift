@@ -40,7 +40,7 @@ public class StackWidget: WidgetWrapper {
     private let textCache = WidgetTextCache(limit: 256)
     
     private var oneRowWidth: CGFloat = 45
-    private var twoRowWidth: CGFloat = 32
+    private var twoRowWidth: CGFloat = 28
     
     private let orderTableView: OrderTableView = OrderTableView()
     
@@ -112,9 +112,8 @@ public class StackWidget: WidgetWrapper {
             return
         }
         
-        let num: Int = Int(round(Double(values.count) / 2))
-        var totalWidth: CGFloat = Constants.Widget.spacing  // opening space
-        var x: CGFloat = Constants.Widget.spacing
+        var totalWidth: CGFloat = 0
+        var x: CGFloat = 0
         
         var i = 0
         while i < values.count {
@@ -133,7 +132,7 @@ public class StackWidget: WidgetWrapper {
                 x += width
                 totalWidth += width
                 
-                if num != 1 && (i/2) != num {
+                if i + 2 < values.count {
                     x += Constants.Widget.spacing
                     totalWidth += Constants.Widget.spacing
                 }
@@ -146,7 +145,7 @@ public class StackWidget: WidgetWrapper {
                 totalWidth += width
                 
                 // add margins between columns
-                if values.count != 1 && i != values.count {
+                if i + 1 < values.count {
                     x += Constants.Widget.spacing
                     totalWidth += Constants.Widget.spacing
                 }
@@ -154,9 +153,7 @@ public class StackWidget: WidgetWrapper {
             
             i += 1
         }
-        totalWidth += Constants.Widget.spacing // closing space
         
-        guard self.fitToContent || abs(self.frame.width - totalWidth) > 2 else { return }
         self.setWidth(totalWidth)
     }
     
@@ -208,8 +205,8 @@ public class StackWidget: WidgetWrapper {
         let key = "two|\(monospacedFontState)|\(alignment.rawValue)"
         let attributes: () -> [NSAttributedString.Key: Any] = {
             let font: NSFont = monospacedFontState
-                ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .light)
-                : NSFont.systemFont(ofSize: 10, weight: .light)
+                ? NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .light)
+                : NSFont.systemFont(ofSize: 9, weight: .light)
             let style = NSMutableParagraphStyle()
             style.alignment = alignment
             return [
@@ -225,7 +222,7 @@ public class StackWidget: WidgetWrapper {
         var width: CGFloat = self.twoRowWidth
         if !fixedSizeState {
             let key = "two|\(topElement.key)|\(bottomElement?.key ?? "")"
-            width = self.columnWidth(max(top.width, bottom?.width ?? 0), key: key, minimumTextWidth: 20)
+            width = self.columnWidth(max(top.width, bottom?.width ?? 0), key: key, minimumTextWidth: 16.5)
         }
         
         top.string.draw(with: CGRect(x: x, y: rowHeight+1, width: width, height: rowHeight))
@@ -237,9 +234,10 @@ public class StackWidget: WidgetWrapper {
     }
     
     private func columnWidth(_ textWidth: CGFloat, key: String, minimumTextWidth: CGFloat = 0) -> CGFloat {
-        let width = textWidth.rounded(.up) + 2
+        let width = (textWidth + 0.5).rounded(.up)
         if self.fitToContent { return width }
-        let peakWidth = max(width, self.stickyWidths[key] ?? (minimumTextWidth + 2))
+        let minWidth = minimumTextWidth > 0 ? (minimumTextWidth + 0.5).rounded(.up) : 0
+        let peakWidth = max(width, self.stickyWidths[key] ?? minWidth)
         self.stickyWidths[key] = peakWidth
         return peakWidth
     }

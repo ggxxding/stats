@@ -23,7 +23,9 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         Store.shared.bool(key: "CombinedModules", defaultValue: false) && !Store.shared.bool(key: "pause", defaultValue: false)
     }
     private var spacing: CGFloat {
-        CGFloat(Int(Store.shared.string(key: "CombinedModules_spacing", defaultValue: "")) ?? 0)
+        let raw = Store.shared.string(key: "CombinedModules_spacing", defaultValue: CombinedModulesDefaultSpacing)
+        if raw == "none" { return 0 }
+        return CGFloat(Double(raw) ?? 2.5)
     }
     private var separator: Bool {
         Store.shared.bool(key: "CombinedModules_separator", defaultValue: false)
@@ -48,6 +50,7 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
     
     override init() {
         super.init()
+        migrateCombinedModulesSpacingIfNeeded()
         
         modules.forEach { (m: Module) in
             m.menuBar.callback = { [weak self] in
@@ -138,10 +141,13 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         var w: CGFloat = 0
         visibleModules.enumerated().forEach { (i, m) in
             if i != 0 {
-                w += self.spacing
                 if self.separator {
+                    let sideGap: CGFloat = self.spacing == 2.5 ? 2.0 : self.spacing
+                    w += sideGap
                     self.view.addSubview(SeparatorLineView(frame: NSRect(x: w, y: 3, width: 1, height: Constants.Widget.height-6)))
-                    w += 3 + self.spacing
+                    w += 1 + sideGap
+                } else {
+                    w += self.spacing
                 }
             }
             self.view.addSubview(m.menuBar.view)

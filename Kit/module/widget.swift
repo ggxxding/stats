@@ -96,9 +96,9 @@ public enum widget_t: String {
                 }
             case is StackWidget:
                 if module == "Sensors" {
-                    width = 25
+                    width = 18
                 } else if module == "Clock" {
-                    width = 114
+                    width = 110
                 }
             case is MemoryWidget:
                 width = view.bounds.width + 8 + Constants.Widget.spacing*2
@@ -381,6 +381,12 @@ public class MenuBar {
     private var combinedModules: Bool {
         Store.shared.bool(key: "CombinedModules", defaultValue: false)
     }
+    private var outerPadding: CGFloat {
+        self.combinedModules ? 0 : Constants.Widget.spacing
+    }
+    private var widgetSpacing: CGFloat {
+        self.combinedModules ? 1 : Constants.Widget.spacing
+    }
     
     public var view: MenuBarView = MenuBarView()
     public var oneView: Bool = false
@@ -432,7 +438,7 @@ public class MenuBar {
                         s.recalculateWidth()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                             s.view.addWidget(w.item)
-                            s.view.recalculate(s.sortedWidgets)
+                            s.view.recalculate(s.sortedWidgets, outerPadding: s.outerPadding, spacing: s.widgetSpacing)
                         }
                     })
                 } else {
@@ -440,7 +446,7 @@ public class MenuBar {
                         s.view.removeWidget(type: type)
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                             s.recalculateWidth()
-                            s.view.recalculate(s.sortedWidgets)
+                            s.view.recalculate(s.sortedWidgets, outerPadding: s.outerPadding, spacing: s.widgetSpacing)
                         }
                     })
                 }
@@ -504,12 +510,12 @@ public class MenuBar {
         guard self.oneView, self.active else { return }
         
         let w = self.activeWidgets.isEmpty ? 0 : self.activeWidgets.map({ $0.item.frame.width }).reduce(0, +) +
-            (CGFloat(self.activeWidgets.count - 1) * Constants.Widget.spacing) +
-            Constants.Widget.spacing * 2
+            (CGFloat(self.activeWidgets.count - 1) * self.widgetSpacing) +
+            self.outerPadding * 2
         self.menuBarItem?.length = w
         self.view.setFrameSize(NSSize(width: w, height: Constants.Widget.height))
         
-        self.view.recalculate(self.sortedWidgets)
+        self.view.recalculate(self.sortedWidgets, outerPadding: self.outerPadding, spacing: self.widgetSpacing)
         self.callback?()
     }
     
@@ -555,7 +561,7 @@ public class MenuBar {
         guard let name = notification.userInfo?["module"] as? String, name == self.moduleName else {
             return
         }
-        self.view.recalculate(self.sortedWidgets)
+        self.view.recalculate(self.sortedWidgets, outerPadding: self.outerPadding, spacing: self.widgetSpacing)
     }
 }
 
@@ -578,12 +584,12 @@ public class MenuBarView: NSView {
         }
     }
     
-    public func recalculate(_ list: [widget_t] = []) {
-        var x: CGFloat = Constants.Widget.spacing
+    public func recalculate(_ list: [widget_t] = [], outerPadding: CGFloat = Constants.Widget.spacing, spacing: CGFloat = Constants.Widget.spacing) {
+        var x: CGFloat = outerPadding
         list.forEach { (type: widget_t) in
             if let view = self.subviews.first(where: { $0.identifier == NSUserInterfaceItemIdentifier(type.rawValue) }) {
                 view.setFrameOrigin(NSPoint(x: x, y: view.frame.origin.y))
-                x = view.frame.origin.x + view.frame.width + Constants.Widget.spacing
+                x = view.frame.origin.x + view.frame.width + spacing
             }
         }
     }
