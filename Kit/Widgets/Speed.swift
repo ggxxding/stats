@@ -40,7 +40,7 @@ public class SpeedWidget: WidgetWrapper {
         set { self.queue.sync { self._outputValue = newValue } }
     }
     
-    private var width: CGFloat = 58
+    private var width: CGFloat = 54
     
     private var valueColorView: NSPopUpButton? = nil
     private var valueAlignmentView: NSPopUpButton? = nil
@@ -244,7 +244,7 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     private func drawValue(_ value: Int64, offset: CGPoint, color: NSColor) -> CGFloat {
-        var rowWidth: CGFloat = self.unitsState == "none" ? 32 : (self.unitsState == "short" ? 44 : 58)
+        var rowWidth: CGFloat = self.unitsState == "none" ? 26 : (self.unitsState == "short" ? 38 : 55)
         let height: CGFloat = self.frame.height
         let style = NSMutableParagraphStyle()
         style.alignment = self.valueAlignment
@@ -352,7 +352,7 @@ public class SpeedWidget: WidgetWrapper {
         let x: CGFloat = self.iconAlignmentState == "right" ? 0 : iconSlotWidth
         
         if self.valueState {
-            var rowWidth: CGFloat = self.unitsState == "none" ? 30 : (self.unitsState == "short" ? 36 : 48)
+            var rowWidth: CGFloat = self.unitsState == "none" ? 21 : (self.unitsState == "short" ? 32 : 45)
             let rowHeight: CGFloat = self.frame.height / 2
             let style = NSMutableParagraphStyle()
             style.alignment = self.valueAlignment

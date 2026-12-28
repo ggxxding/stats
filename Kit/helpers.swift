@@ -169,16 +169,22 @@ public struct Units {
         switch value {
         case ..<1_000:
             return ("0", formatUnit("K"))
-        case 1_000..<1_000_000:
+        case 1_000..<999_500:
             return (String(format: "%.0f", value/1_000), formatUnit("K"))
-        case 1_000_000..<100_000_000:
-            return (String(format: "%.1f", value/1_000_000), formatUnit("M"))
-        case 100_000_000..<1_000_000_000:
-            return (String(format: "%.0f", value/1_000_000), formatUnit("M"))
-        case 1_000_000_000..<1_000_000_000_000:
-            return (String(format: "%.1f", value/1_000_000_000), formatUnit("G"))
+        case 999_500..<99_950_000:
+            return (String(format: "%.1f", max(1.0, value/1_000_000)), formatUnit("M"))
+        case 99_950_000..<999_500_000:
+            return (String(format: "%.0f", max(100, value/1_000_000)), formatUnit("M"))
+        case 999_500_000..<99_950_000_000:
+            return (String(format: "%.1f", max(1.0, value/1_000_000_000)), formatUnit("G"))
+        case 99_950_000_000..<999_500_000_000:
+            return (String(format: "%.0f", max(100, value/1_000_000_000)), formatUnit("G"))
+        case 999_500_000_000..<99_950_000_000_000:
+            return (String(format: "%.1f", max(1.0, value/1_000_000_000_000)), formatUnit("T"))
+        case 99_950_000_000_000..<999_500_000_000_000:
+            return (String(format: "%.0f", max(100, value/1_000_000_000_000)), formatUnit("T"))
         default:
-            return (String(format: "%.1f", value/1_000_000_000_000), formatUnit("T"))
+            return ("999", formatUnit("T"))
         }
     }
     

@@ -98,8 +98,50 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 2_500_000).getReadableSpeed(base: .byte), "2.5 MB/s")
         XCTAssertEqual(Units(bytes: 150_000_000).getReadableSpeed(base: .byte), "150 MB/s")
         XCTAssertEqual(Units(bytes: 2_000_000_000).getReadableSpeed(base: .byte), "2.0 GB/s")
+        XCTAssertEqual(Units(bytes: 150_000_000_000).getReadableSpeed(base: .byte), "150 GB/s")
         XCTAssertEqual(Units(bytes: 2_000_000_000_000).getReadableSpeed(base: .byte), "2.0 TB/s")
+        XCTAssertEqual(Units(bytes: 150_000_000_000_000).getReadableSpeed(base: .byte), "150 TB/s")
         XCTAssertEqual(Units(bytes: -5).getReadableSpeed(base: .byte), "0 KB/s")
+    }
+    
+    func testUnitsGetReadableSpeed_fourCharCapAndBoundaries() throws {
+        // K -> M boundary (999.5 KB/s promotes to 1.0 MB/s instead of 1000 KB/s)
+        XCTAssertEqual(Units(bytes: 999_499).getReadableSpeed(base: .byte), "999 KB/s")
+        XCTAssertEqual(Units(bytes: 999_500).getReadableSpeed(base: .byte), "1.0 MB/s")
+        XCTAssertEqual(Units(bytes: 999_999).getReadableSpeed(base: .byte), "1.0 MB/s")
+        
+        // M 1-decimal -> integer boundary (99.95 MB/s promotes to 100 MB/s instead of 100.0 MB/s)
+        XCTAssertEqual(Units(bytes: 99_949_999).getReadableSpeed(base: .byte), "99.9 MB/s")
+        XCTAssertEqual(Units(bytes: 99_950_000).getReadableSpeed(base: .byte), "100 MB/s")
+        
+        // M -> G and G 1-decimal -> integer boundaries
+        XCTAssertEqual(Units(bytes: 999_499_999).getReadableSpeed(base: .byte), "999 MB/s")
+        XCTAssertEqual(Units(bytes: 999_500_000).getReadableSpeed(base: .byte), "1.0 GB/s")
+        XCTAssertEqual(Units(bytes: 99_949_999_999).getReadableSpeed(base: .byte), "99.9 GB/s")
+        XCTAssertEqual(Units(bytes: 99_950_000_000).getReadableSpeed(base: .byte), "100 GB/s")
+        XCTAssertEqual(Units(bytes: 999_499_999_999).getReadableSpeed(base: .byte), "999 GB/s")
+        
+        // G -> T, T 1-decimal -> integer, and >= 999.5 T cap
+        XCTAssertEqual(Units(bytes: 999_500_000_000).getReadableSpeed(base: .byte), "1.0 TB/s")
+        XCTAssertEqual(Units(bytes: 99_949_999_999_999).getReadableSpeed(base: .byte), "99.9 TB/s")
+        XCTAssertEqual(Units(bytes: 99_950_000_000_000).getReadableSpeed(base: .byte), "100 TB/s")
+        XCTAssertEqual(Units(bytes: 999_499_999_999_999).getReadableSpeed(base: .byte), "999 TB/s")
+        XCTAssertEqual(Units(bytes: 999_500_000_000_000).getReadableSpeed(base: .byte), "999 TB/s")
+        XCTAssertEqual(Units(bytes: Int64.max).getReadableSpeed(base: .byte), "999 TB/s")
+        XCTAssertEqual(Units(bytes: Int64.max).getReadableSpeed(base: .bit, shortUnits: true), "999 t")
+        
+        let sampleBytes: [Int64] = [
+            -100, 0, 999, 1_000, 999_499, 999_500, 44_400_000, 99_949_999, 99_950_000,
+            444_000_000, 999_499_999, 999_500_000, 44_400_000_000, 99_949_999_999,
+            99_950_000_000, 444_400_000_000, 999_500_000_000, 99_950_000_000_000,
+            999_500_000_000_000, Int64.max
+        ]
+        for b in sampleBytes {
+            for base in [DataSizeBase.byte, .bit] {
+                let numStr = Units(bytes: b).getReadableTuple(base: base).0
+                XCTAssertLessThanOrEqual(numStr.count, 4, "Expected <= 4 chars for bytes=\(b), base=\(base), got \(numStr)")
+            }
+        }
     }
     
     func testUnitsGetReadableSpeed_bit() throws {
@@ -158,6 +200,41 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 500_000).getReadableSpeed(base: .byte, unit: "MB", shortUnits: true), "0.50 M")
         XCTAssertEqual(Units(bytes: 500_000).getReadableSpeed(base: .bit, unit: "MB", shortUnits: true), "4.00 m")
         XCTAssertEqual(Units(bytes: 500_000).getReadableSpeed(base: .byte, omitUnits: true, shortUnits: true), "500")
+    }
+    
+    func testSpeedWidgetOptimizedRowWidths() throws {
+        let title = "UnitTestSpeedRowWidth"
+        defer {
+            Store.shared.remove("\(title)_speed_value")
+            Store.shared.remove("\(title)_speed_icon")
+            Store.shared.remove("\(title)_speed_mode")
+            Store.shared.remove("\(title)_speed_units")
+            Store.shared.remove("\(title)_speed_displayValue")
+        }
+        Store.shared.set(key: "\(title)_speed_value", value: true)
+        Store.shared.set(key: "\(title)_speed_icon", value: "dots")
+        Store.shared.set(key: "\(title)_speed_displayValue", value: "oi")
+        
+        // Two-row widths with dots (iconSlotWidth = 9) + rowWidth (21 / 32 / 45)
+        Store.shared.set(key: "\(title)_speed_mode", value: "twoRows")
+        for (unit, expectedRowWidth) in [("none", CGFloat(21)), ("short", CGFloat(32)), ("full", CGFloat(45))] {
+            Store.shared.set(key: "\(title)_speed_units", value: unit)
+            let w = SpeedWidget(title: title, config: nil, preview: false)
+            w.setValue(input: 44_400_000, output: 444_000_000)
+            _ = w.dataWithPDF(inside: w.bounds)
+            XCTAssertEqual(w.shadowSize.width, 9 + expectedRowWidth)
+        }
+        
+        // One-row single-item widths with dots (8 + 2 = 10) + rowWidth (26 / 38 / 55)
+        Store.shared.set(key: "\(title)_speed_mode", value: "oneRow")
+        Store.shared.set(key: "\(title)_speed_displayValue", value: "i")
+        for (unit, expectedRowWidth) in [("none", CGFloat(26)), ("short", CGFloat(38)), ("full", CGFloat(55))] {
+            Store.shared.set(key: "\(title)_speed_units", value: unit)
+            let w = SpeedWidget(title: title, config: nil, preview: false)
+            w.setValue(input: 44_400_000, output: 0)
+            _ = w.dataWithPDF(inside: w.bounds)
+            XCTAssertEqual(w.shadowSize.width, 10 + expectedRowWidth)
+        }
     }
     
     func testBarChartWidth_singleVsMultiColumn() throws {
