@@ -128,7 +128,7 @@ public class BarChart: WidgetWrapper {
         
         switch value.count {
         case 0, 1:
-            width += 10 + (offset*2)
+            width += 9
         case 2:
             width += 22
         case 3...4: // 3,4
@@ -158,6 +158,18 @@ public class BarChart: WidgetWrapper {
             
             width += letterWidth + Constants.Widget.spacing
             x = letterWidth + Constants.Widget.spacing
+        }
+        
+        if value.count == 1 {
+            self.drawSingleBar(
+                segments: value[0],
+                x: x,
+                boxWidth: width - x - (Constants.Widget.margin.x*2),
+                pressureLevel: pressureLevel,
+                colorZones: colorZones
+            )
+            self.setWidth(width)
+            return
         }
         
         let box = NSBezierPath(roundedRect: NSRect(
@@ -220,6 +232,94 @@ public class BarChart: WidgetWrapper {
         }
         
         self.setWidth(width)
+    }
+    
+    private func resolveBarColor(_ partitionValue: ColorValue, pressureLevel: RAMPressure, colorZones: colorZones) -> NSColor {
+        if let color = partitionValue.color {
+            return color
+        }
+        switch self.colorState {
+        case .systemAccent:
+            return NSColor.controlAccentColor
+        case .utilization:
+            return partitionValue.value.usageColor(zones: colorZones, reversed: self.title == "Battery")
+        case .pressure:
+            return pressureLevel.pressureColor()
+        case .monochrome:
+            if self.boxState {
+                return self.isDarkMode ? NSColor.black : NSColor.white
+            }
+            return self.isDarkMode ? NSColor.white : NSColor.black
+        default:
+            return self.colorState.additional as? NSColor ?? .controlAccentColor
+        }
+    }
+    
+    private func drawSingleBar(segments: [ColorValue], x: CGFloat, boxWidth: CGFloat, pressureLevel: RAMPressure, colorZones: colorZones) {
+        let boxHeight = self.frame.size.height
+        let borderWidth: CGFloat = 1.0
+        let borderOffset: CGFloat = borderWidth / 2
+        let outerRadius: CGFloat = 2.5
+        let box = NSBezierPath(roundedRect: NSRect(
+            x: x + borderOffset,
+            y: borderOffset,
+            width: boxWidth - (borderOffset * 2),
+            height: boxHeight - (borderOffset * 2)
+        ), xRadius: outerRadius, yRadius: outerRadius)
+        
+        if self.boxState {
+            (self.isDarkMode ? NSColor.white : NSColor.black).set()
+            box.lineWidth = borderWidth
+            box.fill()
+            box.stroke()
+        }
+        
+        let inset: CGFloat = (self.boxState || self.frameState) ? 2.0 : 0.0
+        let innerX = x + inset
+        let innerY = inset
+        let innerWidth = boxWidth - (inset * 2)
+        let maxInnerHeight = boxHeight - (inset * 2)
+        
+        if innerWidth > 0 && maxInnerHeight > 0 && !segments.isEmpty {
+            let rawTotal = segments.reduce(0.0) { $0 + max(0.0, $1.value) }
+            let clampedTotal = min(1.0, rawTotal)
+            let filledHeight = max(1.0, maxInnerHeight * CGFloat(clampedTotal))
+            let barRadius = min(1.0, filledHeight / 2)
+            
+            if let ctx = NSGraphicsContext.current {
+                ctx.saveGraphicsState()
+                let clipPath = NSBezierPath(
+                    roundedRect: NSRect(x: innerX, y: innerY, width: innerWidth, height: filledHeight),
+                    xRadius: barRadius,
+                    yRadius: barRadius
+                )
+                clipPath.addClip()
+                
+                if rawTotal <= 0 {
+                    self.resolveBarColor(segments[0], pressureLevel: pressureLevel, colorZones: colorZones).set()
+                    NSBezierPath(rect: NSRect(x: innerX, y: innerY, width: innerWidth, height: filledHeight)).fill()
+                } else {
+                    let activeSegments = segments.filter { $0.value > 0 }
+                    var currentY = innerY
+                    for (idx, seg) in activeSegments.enumerated() {
+                        let segHeight = (idx == activeSegments.count - 1)
+                            ? (innerY + filledHeight - currentY)
+                            : (filledHeight * CGFloat(seg.value / rawTotal))
+                        self.resolveBarColor(seg, pressureLevel: pressureLevel, colorZones: colorZones).set()
+                        NSBezierPath(rect: NSRect(x: innerX, y: currentY, width: innerWidth, height: max(0, segHeight))).fill()
+                        currentY += segHeight
+                    }
+                }
+                
+                ctx.restoreGraphicsState()
+            }
+        }
+        
+        if self.frameState && !self.boxState {
+            (self.isDarkMode ? NSColor.white : NSColor.black).withAlphaComponent(0.5).set()
+            box.lineWidth = borderWidth
+            box.stroke()
+        }
     }
     
     public func setValue(_ newValue: [[ColorValue]]) {

@@ -14,7 +14,7 @@ import Cocoa
 public class SpeedWidget: WidgetWrapper {
     private var icon: String = "dots"
     private var valueState: Bool = true
-    private var unitsState: Bool = true
+    private var unitsState: String = "full"
     private var monochromeState: Bool = false
     private var valueColorState: String = "none"
     private var iconColorState: String = "default"
@@ -44,6 +44,7 @@ public class SpeedWidget: WidgetWrapper {
     
     private var valueColorView: NSPopUpButton? = nil
     private var valueAlignmentView: NSPopUpButton? = nil
+    private var unitsView: NSPopUpButton? = nil
     private var iconAlignmentView: NSPopUpButton? = nil
     private var iconColorView: NSPopUpButton? = nil
     private var displayModeView: NSPopUpButton? = nil
@@ -114,7 +115,9 @@ public class SpeedWidget: WidgetWrapper {
         if !preview {
             self.valueState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_value", defaultValue: self.valueState)
             self.icon = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_icon", defaultValue: self.icon)
-            self.unitsState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_units", defaultValue: self.unitsState)
+            let unitsKey = "\(self.title)_\(self.type.rawValue)_units"
+            let savedUnits = Store.shared.string(key: unitsKey, defaultValue: "")
+            self.unitsState = !savedUnits.isEmpty ? savedUnits : (Store.shared.bool(key: unitsKey, defaultValue: true) ? "full" : "none")
             self.monochromeState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_monochrome", defaultValue: self.monochromeState)
             self.valueColorState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_valueColor", defaultValue: self.valueColorState)
             if self.valueColorState == "0" {
@@ -241,7 +244,7 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     private func drawValue(_ value: Int64, offset: CGPoint, color: NSColor) -> CGFloat {
-        var rowWidth: CGFloat = self.unitsState ? 58 : 32
+        var rowWidth: CGFloat = self.unitsState == "none" ? 32 : (self.unitsState == "short" ? 44 : 58)
         let height: CGFloat = self.frame.height
         let style = NSMutableParagraphStyle()
         style.alignment = self.valueAlignment
@@ -254,7 +257,7 @@ public class SpeedWidget: WidgetWrapper {
         ]
         
         let value = NSAttributedString.init(
-            string: Units(bytes: value).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: !self.unitsState),
+            string: Units(bytes: value).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: self.unitsState == "none", shortUnits: self.unitsState == "short"),
             attributes: inputStringAttributes
         )
         if self.speedUnit != NetworkSpeedUnitAuto {
@@ -348,7 +351,7 @@ public class SpeedWidget: WidgetWrapper {
         }
         
         if self.valueState {
-            var rowWidth: CGFloat = self.unitsState ? 48 : 30
+            var rowWidth: CGFloat = self.unitsState == "none" ? 30 : (self.unitsState == "short" ? 36 : 48)
             let rowHeight: CGFloat = self.frame.height / 2
             let style = NSMutableParagraphStyle()
             style.alignment = self.valueAlignment
@@ -366,13 +369,15 @@ public class SpeedWidget: WidgetWrapper {
             
             let inputY: CGFloat = self.displayValueState == "io" ? rowHeight + 1 : 1
             let outputY: CGFloat = self.displayValueState == "io" ? 1 : rowHeight + 1
+            let omitUnits = self.unitsState == "none"
+            let shortUnits = self.unitsState == "short"
             
             let input = NSAttributedString.init(
-                string: Units(bytes: self.inputValue).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: !self.unitsState),
+                string: Units(bytes: self.inputValue).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: omitUnits, shortUnits: shortUnits),
                 attributes: inputStringAttributes
             )
             let output = NSAttributedString.init(
-                string: Units(bytes: self.outputValue).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: !self.unitsState),
+                string: Units(bytes: self.outputValue).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: omitUnits, shortUnits: shortUnits),
                 attributes: outputStringAttributes
             )
             if self.speedUnit != NetworkSpeedUnitAuto {
@@ -526,6 +531,14 @@ public class SpeedWidget: WidgetWrapper {
         valueColor.isEnabled = self.valueState
         self.valueColorView = valueColor
         
+        let units = self.selectView(
+            action: #selector(self.toggleUnits),
+            items: speedWidgetUnits,
+            selected: self.unitsState
+        )
+        units.isEnabled = self.valueState
+        self.unitsView = units
+        
         let displayMode = self.selectView(
             action: #selector(self.changeDisplayMode),
             items: SensorsWidgetMode.filter({ $0.key == "oneRow" || $0.key == "twoRows"}),
@@ -566,10 +579,7 @@ public class SpeedWidget: WidgetWrapper {
             )),
             PreferencesRow(localizedString("Colorize value"), component: valueColor),
             PreferencesRow(localizedString("Alignment"), component: valueAlignment),
-            PreferencesRow(localizedString("Units"), component: self.switchView(
-                action: #selector(self.toggleUnits),
-                state: self.unitsState
-            ))
+            PreferencesRow(localizedString("Units"), component: units)
         ]))
         
         view.addArrangedSubview(PreferencesSection([
@@ -621,13 +631,15 @@ public class SpeedWidget: WidgetWrapper {
         
         self.valueColorView?.isEnabled = self.valueState
         self.valueAlignmentView?.isEnabled = self.valueState
+        self.unitsView?.isEnabled = self.valueState
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_value", value: self.valueState)
         self.display()
     }
     
-    @objc private func toggleUnits(_ sender: NSControl) {
-        self.unitsState = controlState(sender)
-        Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_units", value: self.unitsState)
+    @objc private func toggleUnits(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        self.unitsState = key
+        Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_units", value: key)
         self.display()
     }
     

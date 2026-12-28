@@ -139,4 +139,36 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 123_450_000).getReadableSpeed(unit: "MB"), "123.45 MB/s")
         XCTAssertEqual(Units(bytes: 1_000_000_000).getReadableSpeed(unit: "KB"), "1000000.00 KB/s")
     }
+    
+    func testUnitsGetReadableSpeed_shortUnits() throws {
+        XCTAssertEqual(Units(bytes: 0).getReadableSpeed(base: .byte, shortUnits: true), "0 K")
+        XCTAssertEqual(Units(bytes: 1_000).getReadableSpeed(base: .byte, shortUnits: true), "1 K")
+        XCTAssertEqual(Units(bytes: 27_000).getReadableSpeed(base: .byte, shortUnits: true), "27 K")
+        XCTAssertEqual(Units(bytes: 3_700_000).getReadableSpeed(base: .byte, shortUnits: true), "3.7 M")
+        XCTAssertEqual(Units(bytes: 150_000_000).getReadableSpeed(base: .byte, shortUnits: true), "150 M")
+        XCTAssertEqual(Units(bytes: 2_000_000_000).getReadableSpeed(base: .byte, shortUnits: true), "2.0 G")
+        XCTAssertEqual(Units(bytes: 2_000_000_000_000).getReadableSpeed(base: .byte, shortUnits: true), "2.0 T")
+        
+        XCTAssertEqual(Units(bytes: 100).getReadableSpeed(base: .bit, shortUnits: true), "0 k")
+        XCTAssertEqual(Units(bytes: 50_000).getReadableSpeed(base: .bit, shortUnits: true), "400 k")
+        XCTAssertEqual(Units(bytes: 500_000).getReadableSpeed(base: .bit, shortUnits: true), "4.0 m")
+        XCTAssertEqual(Units(bytes: 200_000_000).getReadableSpeed(base: .bit, shortUnits: true), "1.6 g")
+        XCTAssertEqual(Units(bytes: 200_000_000_000).getReadableSpeed(base: .bit, shortUnits: true), "1.6 t")
+        
+        XCTAssertEqual(Units(bytes: 500_000).getReadableSpeed(base: .byte, unit: "MB", shortUnits: true), "0.50 M")
+        XCTAssertEqual(Units(bytes: 500_000).getReadableSpeed(base: .bit, unit: "MB", shortUnits: true), "4.00 m")
+        XCTAssertEqual(Units(bytes: 500_000).getReadableSpeed(base: .byte, omitUnits: true, shortUnits: true), "500")
+    }
+    
+    func testBarChartWidth_singleVsMultiColumn() throws {
+        let single = BarChart(title: "RAM", config: nil, preview: false)
+        single.setValue([[ColorValue(0.35)]])
+        _ = single.dataWithPDF(inside: single.bounds)
+        XCTAssertEqual(single.shadowSize.width, 9)
+        
+        let multi = BarChart(title: "CPU", config: nil, preview: false)
+        multi.setValue([[ColorValue(0.3)], [ColorValue(0.5)]])
+        _ = multi.dataWithPDF(inside: multi.bounds)
+        XCTAssertEqual(multi.shadowSize.width, 22)
+    }
 }

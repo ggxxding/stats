@@ -150,34 +150,40 @@ public struct Units {
         return self.gigabytes / 1_000
     }
     
-    public func getReadableTuple(base: DataSizeBase = .byte, unit: String = NetworkSpeedUnitAuto) -> (String, String) {
+    public func getReadableTuple(base: DataSizeBase = .byte, unit: String = NetworkSpeedUnitAuto, shortUnits: Bool = false) -> (String, String) {
         let stringBase = base == .byte ? "B" : "b"
         let multiplier: Double = base == .byte ? 1 : 8
+        let formatUnit: (String) -> String = { prefix in
+            if shortUnits {
+                return base == .byte ? prefix.uppercased() : prefix.lowercased()
+            }
+            return "\(prefix)\(stringBase)/s"
+        }
         
         if let fixedUnit = networkSpeedSizeUnit(from: unit), let speedPrefix = networkSpeedPrefix(from: unit) {
             let value = self.toUnit(fixedUnit) * multiplier
-            return (self.formatSpeedValue(value), "\(speedPrefix)\(stringBase)/s")
+            return (self.formatSpeedValue(value), formatUnit(speedPrefix))
         }
         
         let value: Double = Double(self.bytes) * multiplier
         switch value {
         case ..<1_000:
-            return ("0", "K\(stringBase)/s")
+            return ("0", formatUnit("K"))
         case 1_000..<1_000_000:
-            return (String(format: "%.0f", value/1_000), "K\(stringBase)/s")
+            return (String(format: "%.0f", value/1_000), formatUnit("K"))
         case 1_000_000..<100_000_000:
-            return (String(format: "%.1f", value/1_000_000), "M\(stringBase)/s")
+            return (String(format: "%.1f", value/1_000_000), formatUnit("M"))
         case 100_000_000..<1_000_000_000:
-            return (String(format: "%.0f", value/1_000_000), "M\(stringBase)/s")
+            return (String(format: "%.0f", value/1_000_000), formatUnit("M"))
         case 1_000_000_000..<1_000_000_000_000:
-            return (String(format: "%.1f", value/1_000_000_000), "G\(stringBase)/s")
+            return (String(format: "%.1f", value/1_000_000_000), formatUnit("G"))
         default:
-            return (String(format: "%.1f", value/1_000_000_000_000), "T\(stringBase)/s")
+            return (String(format: "%.1f", value/1_000_000_000_000), formatUnit("T"))
         }
     }
     
-    public func getReadableSpeed(base: DataSizeBase = .byte, unit: String = NetworkSpeedUnitAuto, omitUnits: Bool = false) -> String {
-        let readable = self.getReadableTuple(base: base, unit: unit)
+    public func getReadableSpeed(base: DataSizeBase = .byte, unit: String = NetworkSpeedUnitAuto, omitUnits: Bool = false, shortUnits: Bool = false) -> String {
+        let readable = self.getReadableTuple(base: base, unit: unit, shortUnits: shortUnits)
         return omitUnits ? readable.0 : "\(readable.0) \(readable.1)"
     }
     

@@ -177,6 +177,13 @@ public let ShortLong: [KeyValue_t] = [
     KeyValue_t(key: "long", value: "Long")
 ]
 
+internal let speedWidgetUnits: [KeyValue_t] = [
+    KeyValue_t(key: "none", value: "None"),
+    KeyValue_t(key: "separator", value: "separator"),
+    KeyValue_t(key: "short", value: "Short"),
+    KeyValue_t(key: "full", value: "Long")
+]
+
 public let ReaderUpdateIntervals: [KeyValue_t] = [
     KeyValue_t(key: "1", value: "1 sec"),
     KeyValue_t(key: "2", value: "2 sec"),
