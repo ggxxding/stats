@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Κρατήστε πατημένο το Option ή το Shift, ή και τα δύο.";
 "Combined details" = "Συνδυασμένες λεπτομέρειες"; // gemma4:31b
 "Spacing" = "Κενό";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Επιλογή αρχείου"; // gemma4:31b
 "Stress tests" = "Δοκιμές καταπόνησης"; // gemma4:31b
 "Keep the menubar items position" = "Διατήρηση της θέσης των στοιχείων της μπάρας μενού"; // qwen3.8:27b

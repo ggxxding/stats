@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Option அல்லது Shift அல்லது இரண்டையும் அழுத்திப் பிடிக்கவும்.";
 "Combined details" = "ஒன்றிணைக்கப்பட்ட விவரங்கள்";
 "Spacing" = "விடைவெளி";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "கோப்பைத் தேர்ந்தெடு";
 "Stress tests" = "சுமை சோதனைகள்";
 "Keep the menubar items position" = "மெனுவார் பொருட்களின் நிலையை வைத்திருக்க"; // qwen3.8:27b

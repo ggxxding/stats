@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Giữ Option hoặc Shift, hoặc cả hai.";
 "Combined details" = "Chi tiết kết hợp";
 "Spacing" = "Khoảng cách";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Chọn tập tin";
 "Stress tests" = "Kiểm tra áp lực";
 "Keep the menubar items position" = "Giữ vị trí các mục thanh menu"; // qwen3.8:27b

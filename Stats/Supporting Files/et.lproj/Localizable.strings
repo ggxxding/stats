@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Hoia all klahvi Option või Shift või mõlemat.";
 "Combined details" = "Ühendatud andmed";
 "Spacing" = "Vahekaugus";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Vali fail";
 "Stress tests" = "Stressitestid";
 "Keep the menubar items position" = "Hoida menüüriba elementide asukohta"; // qwen3.8:27b

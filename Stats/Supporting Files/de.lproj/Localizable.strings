@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Option oder Shift oder beide gedrückt halten.";
 "Combined details" = "Kombinierte Details";
 "Spacing" = "Abstand";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Datei auswählen";
 "Stress tests" = "Stresstests";
 "Keep the menubar items position" = "Die Position der Menüleisten-Elemente beibehalten"; // qwen3.8:27b

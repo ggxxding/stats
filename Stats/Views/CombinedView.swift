@@ -30,6 +30,9 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
     private var separator: Bool {
         Store.shared.bool(key: "CombinedModules_separator", defaultValue: false)
     }
+    private var mergeBarCharts: Bool {
+        Store.shared.bool(key: "CombinedModules_mergeBarCharts", defaultValue: true)
+    }
     
     private var activeModules: [Module] {
         modules.filter({ $0.enabled }).sorted(by: { $0.combinedPosition < $1.combinedPosition })
@@ -112,11 +115,28 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
     }
     
     public func disable() {
+        self.resetAllBarChartGroups()
         self.popup?.setIsVisible(false)
         if let item = self.menuBarItem {
             NSStatusBar.system.removeStatusItem(item)
         }
         self.menuBarItem = nil
+    }
+    
+    private func resetAllBarChartGroups(excluding excludedNames: Set<String> = []) {
+        modules.forEach { m in
+            guard !excludedNames.contains(m.name) else { return }
+            var changed = false
+            m.menuBar.widgets.forEach { w in
+                if let bar = w.item as? BarChart, bar.groupPosition != .alone {
+                    bar.setGroupPosition(.alone)
+                    changed = true
+                }
+            }
+            if changed {
+                m.menuBar.syncFrameWidth()
+            }
+        }
     }
     
     private func recalculate() {
@@ -126,11 +146,13 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         self.menuBarItem?.button?.setAccessibilityLabel(localizedString("Combined modules"))
         
         if CombinedModulesWidget.current.isSummaryWidget {
+            self.resetAllBarChartGroups()
             self.updateSummary()
             return
         }
         
         if CombinedModulesWidget.current == .icon {
+            self.resetAllBarChartGroups()
             self.view.addSubview(AppIcon())
             self.view.setFrameSize(NSSize(width: AppIcon.size.width, height: self.view.frame.height))
             self.menuBarItem?.length = AppIcon.size.width
@@ -138,9 +160,27 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         }
         
         let visibleModules = self.activeModules.filter({ !$0.menuBar.activeWidgets.isEmpty })
+        self.resetAllBarChartGroups(excluding: Set(visibleModules.map { $0.name }))
+        
+        let (positions, spans) = BarChart.resolveCombinedGroups(
+            activeWidgetsPerModule: visibleModules.map { $0.menuBar.activeWidgets },
+            enabled: self.mergeBarCharts
+        )
+        for (i, m) in visibleModules.enumerated() {
+            let activeCount = m.menuBar.activeWidgets.count
+            m.menuBar.widgets.forEach { w in
+                if let bar = w.item as? BarChart {
+                    let target: BarChart.GroupPosition = (activeCount == 1 && w.isActive) ? positions[i] : .alone
+                    bar.setGroupPosition(target)
+                }
+            }
+            m.menuBar.syncFrameWidth()
+        }
+        
         var w: CGFloat = 0
         visibleModules.enumerated().forEach { (i, m) in
-            if i != 0 {
+            let sharesGroupWithPrevious = i > 0 && spans.contains(where: { $0.range.contains(i - 1) && $0.range.contains(i) })
+            if i != 0 && !sharesGroupWithPrevious {
                 if self.separator {
                     let sideGap: CGFloat = self.spacing == 2.5 ? 2.0 : self.spacing
                     w += sideGap
@@ -149,6 +189,14 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
                 } else {
                     w += self.spacing
                 }
+            }
+            if let span = spans.first(where: { $0.range.lowerBound == i }) {
+                let groupWidth = span.range.reduce(CGFloat(0)) { $0 + visibleModules[$1].menuBar.view.frame.width }
+                let frameHeight = Constants.Widget.height - (2 * Constants.Widget.margin.y)
+                self.view.addSubview(CombinedBarGroupFrameView(
+                    frame: NSRect(x: w, y: Constants.Widget.margin.y, width: groupWidth, height: frameHeight),
+                    style: span.style
+                ))
             }
             self.view.addSubview(m.menuBar.view)
             m.menuBar.view.setFrameOrigin(NSPoint(x: w, y: 0))

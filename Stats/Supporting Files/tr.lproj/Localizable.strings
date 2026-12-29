@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Option veya Shift tuşunu ya da her ikisini basılı tutun.";
 "Combined details" = "Birleşik ayrıntılar";
 "Spacing" = "Aralık";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Dosya seç";
 "Stress tests" = "Stres testleri";
 "Keep the menubar items position" = "Menü çubuğu öğelerinin konumunu koru"; // qwen3.8:27b

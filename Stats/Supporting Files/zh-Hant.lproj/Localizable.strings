@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "按住 Option 或 Shift，或同時按住兩者。";
 "Combined details" = "合併詳細資訊";
 "Spacing" = "間距";
+"Merge adjacent bar charts" = "合併相鄰柱狀圖";
 "Choose file" = "選擇檔案";
 "Stress tests" = "壓力測試";
 "Keep the menubar items position" = "保持選單列項目的位置"; // qwen3.8:27b

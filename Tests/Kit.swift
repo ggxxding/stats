@@ -332,4 +332,141 @@ class KitTests: XCTestCase {
             XCTAssertEqual(rowAlpha, 0, accuracy: 0.05)
         }
     }
+    
+    private func makeSingleBarWidget(
+        title: String,
+        values: [[ColorValue]] = [[ColorValue(0.6)]],
+        box: Bool = false,
+        frame: Bool = true,
+        label: Bool = false
+    ) -> (SWidget, BarChart) {
+        Store.shared.set(key: "\(title)_bar_chart_box", value: box)
+        Store.shared.set(key: "\(title)_bar_chart_frame", value: frame)
+        Store.shared.set(key: "\(title)_bar_chart_label", value: label)
+        let bar = BarChart(title: title, config: nil, preview: false)
+        bar.setValue(values)
+        _ = bar.dataWithPDF(inside: bar.bounds)
+        let sw = SWidget(.barChart, defaultWidget: .barChart, module: title, item: bar, image: NSImage())
+        return (sw, bar)
+    }
+    
+    private func cleanupBarChartStore(_ titles: [String]) {
+        for t in titles {
+            Store.shared.remove("\(t)_bar_chart_box")
+            Store.shared.remove("\(t)_bar_chart_frame")
+            Store.shared.remove("\(t)_bar_chart_label")
+        }
+    }
+    
+    func testCombinedBarChartGroupingRulesAndNonContiguousSplit() throws {
+        let titles = ["UTMergeCPU", "UTMergeGPU", "UTMergeRAM", "UTMergeBat", "UTMergeLbl", "UTMergeNoFrame"]
+        defer { self.cleanupBarChartStore(titles) }
+        
+        let (cpuW, cpuBar) = self.makeSingleBarWidget(title: "UTMergeCPU")
+        let (gpuW, gpuBar) = self.makeSingleBarWidget(title: "UTMergeGPU")
+        let (ramW, ramBar) = self.makeSingleBarWidget(title: "UTMergeRAM")
+        let speedItem = SpeedWidget(title: "UTMergeDisk", config: nil, preview: true)
+        let diskW = SWidget(.speed, defaultWidget: .speed, module: "UTMergeDisk", item: speedItem, image: NSImage())
+        
+        // 1. Three contiguous single-bar modules -> 1 shared group (6 + 5 + 7 = 18pt)
+        let triple = BarChart.resolveCombinedGroups(activeWidgetsPerModule: [[cpuW], [gpuW], [ramW]], enabled: true)
+        XCTAssertEqual(triple.positions, [.leading, .middle, .trailing])
+        XCTAssertEqual(triple.spans, [CombinedBarGroupSpan(range: 0..<3, style: .frame)])
+        cpuBar.setGroupPosition(triple.positions[0])
+        gpuBar.setGroupPosition(triple.positions[1])
+        ramBar.setGroupPosition(triple.positions[2])
+        XCTAssertEqual(cpuBar.frame.width, 6)
+        XCTAssertEqual(gpuBar.frame.width, 5)
+        XCTAssertEqual(ramBar.frame.width, 7)
+        XCTAssertEqual(cpuBar.frame.width + gpuBar.frame.width + ramBar.frame.width, 18)
+        
+        // 2. Reordered to [CPU, GPU, Disk, RAM] -> [CPU|GPU] (6 + 7 = 13pt) + Disk + standalone [RAM] (9pt)
+        let split = BarChart.resolveCombinedGroups(activeWidgetsPerModule: [[cpuW], [gpuW], [diskW], [ramW]], enabled: true)
+        XCTAssertEqual(split.positions, [.leading, .trailing, .alone, .alone])
+        XCTAssertEqual(split.spans, [CombinedBarGroupSpan(range: 0..<2, style: .frame)])
+        cpuBar.setGroupPosition(split.positions[0])
+        gpuBar.setGroupPosition(split.positions[1])
+        ramBar.setGroupPosition(split.positions[3])
+        XCTAssertEqual(cpuBar.frame.width + gpuBar.frame.width, 13)
+        XCTAssertEqual(ramBar.frame.width, 9)
+        
+        // 3. Toggle disabled -> all revert to standalone 9pt
+        let disabled = BarChart.resolveCombinedGroups(activeWidgetsPerModule: [[cpuW], [gpuW], [ramW]], enabled: false)
+        XCTAssertEqual(disabled.positions, [.alone, .alone, .alone])
+        XCTAssertTrue(disabled.spans.isEmpty)
+        cpuBar.setGroupPosition(.alone)
+        gpuBar.setGroupPosition(.alone)
+        ramBar.setGroupPosition(.alone)
+        XCTAssertEqual(cpuBar.frame.width, 9)
+        XCTAssertEqual(gpuBar.frame.width, 9)
+        XCTAssertEqual(ramBar.frame.width, 9)
+        
+        // 4. Multi-widget module, multi-column bar, label=true, frameless, or Frame-vs-Box mismatch do not cross-merge
+        let miniW = SWidget(.mini, defaultWidget: .mini, module: "UTMergeCPU", item: Mini(title: "UTMergeCPU", config: nil, preview: true), image: NSImage())
+        let multiWidget = BarChart.resolveCombinedGroups(activeWidgetsPerModule: [[miniW, cpuW], [gpuW], [ramW]], enabled: true)
+        XCTAssertEqual(multiWidget.positions, [.alone, .leading, .trailing])
+        XCTAssertEqual(multiWidget.spans, [CombinedBarGroupSpan(range: 1..<3, style: .frame)])
+        
+        cpuBar.setValue([[ColorValue(0.3)], [ColorValue(0.7)]])
+        let multiCol = BarChart.resolveCombinedGroups(activeWidgetsPerModule: [[cpuW], [gpuW], [ramW]], enabled: true)
+        XCTAssertEqual(multiCol.positions, [.alone, .leading, .trailing])
+        cpuBar.setValue([[ColorValue(0.6)]])
+        
+        let (lblW, _) = self.makeSingleBarWidget(title: "UTMergeLbl", label: true)
+        let (noFrameW, _) = self.makeSingleBarWidget(title: "UTMergeNoFrame", box: false, frame: false)
+        let (boxW1, _) = self.makeSingleBarWidget(title: "UTMergeBat", box: true, frame: false)
+        let mixed = BarChart.resolveCombinedGroups(
+            activeWidgetsPerModule: [[lblW], [cpuW], [gpuW], [boxW1], [noFrameW]],
+            enabled: true
+        )
+        XCTAssertEqual(mixed.positions, [.alone, .leading, .trailing, .alone, .alone])
+        XCTAssertEqual(mixed.spans, [CombinedBarGroupSpan(range: 1..<3, style: .frame)])
+    }
+    
+    func testCombinedBarChartSharedFramePixelGeometry() throws {
+        let titles = ["UTPxCPU", "UTPxGPU", "UTPxRAM"]
+        defer { self.cleanupBarChartStore(titles) }
+        
+        let (_, cpuBar) = self.makeSingleBarWidget(title: "UTPxCPU", values: [[ColorValue(1.0, color: .systemPink)]])
+        let (_, gpuBar) = self.makeSingleBarWidget(title: "UTPxGPU", values: [[ColorValue(1.0, color: .systemGreen)]])
+        let (_, ramBar) = self.makeSingleBarWidget(title: "UTPxRAM", values: [[
+            ColorValue(0.5, color: .systemBlue),
+            ColorValue(0.5, color: .systemRed)
+        ]])
+        
+        cpuBar.setGroupPosition(.leading)
+        gpuBar.setGroupPosition(.middle)
+        ramBar.setGroupPosition(.trailing)
+        
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 18, height: 22))
+        let sharedFrame = CombinedBarGroupFrameView(frame: NSRect(x: 0, y: 2, width: 18, height: 18), style: .frame)
+        container.addSubview(sharedFrame)
+        
+        cpuBar.setFrameOrigin(NSPoint(x: 0, y: 2))
+        gpuBar.setFrameOrigin(NSPoint(x: 6, y: 2))
+        ramBar.setFrameOrigin(NSPoint(x: 11, y: 2))
+        container.addSubview(cpuBar)
+        container.addSubview(gpuBar)
+        container.addSubview(ramBar)
+        
+        let rep = try XCTUnwrap(container.bitmapImageRepForCachingDisplay(in: container.bounds))
+        container.cacheDisplay(in: container.bounds, to: rep)
+        let scale = CGFloat(rep.pixelsWide) / container.bounds.width
+        let midY = Int(11.0 * scale)
+        
+        func alpha(atPtX ptX: CGFloat) -> CGFloat {
+            rep.colorAt(x: Int(ptX * scale), y: midY)?.alphaComponent ?? 0
+        }
+        
+        // 1pt border [0..1], 1pt padding [1..2], 4pt bars [2..6], [7..11], [12..16] separated by 1pt gaps [6..7], [11..12], 1pt padding [16..17], 1pt border [17..18]
+        XCTAssertGreaterThan(alpha(atPtX: 0.5), 0.2)
+        XCTAssertEqual(alpha(atPtX: 1.5), 0, accuracy: 0.05)
+        for barX in [2.5, 5.5, 7.5, 10.5, 12.5, 15.5] {
+            XCTAssertGreaterThan(alpha(atPtX: barX), 0.85)
+        }
+        XCTAssertEqual(alpha(atPtX: 6.5), 0, accuracy: 0.05)
+        XCTAssertEqual(alpha(atPtX: 11.5), 0, accuracy: 0.05)
+        XCTAssertEqual(alpha(atPtX: 16.5), 0, accuracy: 0.05)
+        XCTAssertGreaterThan(alpha(atPtX: 17.5), 0.2)
+    }
 }

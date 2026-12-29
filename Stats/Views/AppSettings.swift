@@ -37,6 +37,10 @@ class ApplicationSettings: NSStackView {
         get { Store.shared.bool(key: "CombinedModules_separator", defaultValue: false) }
         set { Store.shared.set(key: "CombinedModules_separator", value: newValue) }
     }
+    private var combinedModulesMergeBarCharts: Bool {
+        get { Store.shared.bool(key: "CombinedModules_mergeBarCharts", defaultValue: true) }
+        set { Store.shared.set(key: "CombinedModules_mergeBarCharts", value: newValue) }
+    }
     private var combinedModulesPopup: Bool {
         get { Store.shared.bool(key: "CombinedModules_popup", defaultValue: true) }
         set { Store.shared.set(key: "CombinedModules_popup", value: newValue) }
@@ -165,6 +169,10 @@ class ApplicationSettings: NSStackView {
             PreferencesRow(localizedString("Separator"), component: self.switchView(
                 action: #selector(self.toggleCombinedModulesSeparator),
                 state: self.combinedModulesSeparator
+            )),
+            PreferencesRow(localizedString("Merge adjacent bar charts"), component: self.switchView(
+                action: #selector(self.toggleCombinedModulesMergeBarCharts),
+                state: self.combinedModulesMergeBarCharts
             )),
             PreferencesRow(localizedString("Combined details"), component: self.switchView(
                 action: #selector(self.toggleCombinedModulesPopup),
@@ -412,10 +420,10 @@ class ApplicationSettings: NSStackView {
     private func updateCombinedModulesSettings() {
         self.combinedModulesView?.setRowVisibility(1, newState: self.combinedModulesState)
         self.combinedModulesView?.setRowVisibility(2, newState: self.combinedModulesState && CombinedModulesWidget.current != .icon)
-        for row in 3...6 {
+        for row in 3...7 {
             self.combinedModulesView?.setRowVisibility(row, newState: self.combinedModulesState && CombinedModulesWidget.current == .widgets)
         }
-        self.combinedModulesView?.setRowVisibility(7, newState: self.combinedModulesState && CombinedModulesWidget.current == .widgets && self.combinedModulesAlternateDetails)
+        self.combinedModulesView?.setRowVisibility(8, newState: self.combinedModulesState && CombinedModulesWidget.current == .widgets && self.combinedModulesAlternateDetails)
     }
     
     @objc private func toggleCombinedModulesWidget(_ sender: NSMenuItem) {
@@ -433,6 +441,11 @@ class ApplicationSettings: NSStackView {
     
     @objc private func toggleCombinedModulesSeparator(_ sender: NSButton) {
         self.combinedModulesSeparator = sender.state == NSControl.StateValue.on
+        NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
+    }
+    
+    @objc private func toggleCombinedModulesMergeBarCharts(_ sender: NSButton) {
+        self.combinedModulesMergeBarCharts = sender.state == NSControl.StateValue.on
         NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
     }
     

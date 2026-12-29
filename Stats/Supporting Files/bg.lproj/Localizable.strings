@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Задръжте Option или Shift, или и двата клавиша.";
 "Combined details" = "Комбинирани подробности"; // gemma4:31b
 "Spacing" = "Интервал"; // gemma4:31b
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Изберете файл"; // translategemma:4b
 "Stress tests" = "Стрес тестове"; // gemma4:31b
 "Keep the menubar items position" = "Запази позицията на елементите на лентата на менюто"; // qwen3.8:27b

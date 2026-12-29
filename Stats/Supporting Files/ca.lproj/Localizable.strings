@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Manteniu premuda Option o Shift, o totes dues.";
 "Combined details" = "Detalls combinats";
 "Spacing" = "Espaiat";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Tria el fitxer"; // gemma4:31b
 "Stress tests" = "Proves d'estress"; // gemma4:31b
 "Keep the menubar items position" = "Mantenir la posició dels elements de la barra de menús"; // qwen3.8:27b

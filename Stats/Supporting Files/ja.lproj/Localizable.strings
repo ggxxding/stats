@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Option または Shift、または両方を押し続けます。";
 "Combined details" = "統合された詳細"; // translategemma:4b
 "Spacing" = "間隔"; // translategemma:4b
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "ファイルを選択"; // gemma4:31b
 "Stress tests" = "ストレステスト"; // translategemma:4b
 "Keep the menubar items position" = "メニューバー項目の位置を保持する"; // qwen3.8:27b

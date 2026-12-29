@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Option 또는 Shift 키, 또는 두 키를 모두 길게 누르세요.";
 "Combined details" = "전체 세부 정보";
 "Spacing" = "간격";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "파일 선택";
 "Stress tests" = "스트레스 테스트 진행하기";
 "Keep the menubar items position" = "메뉴바 항목 위치 유지"; // qwen3.8:27b

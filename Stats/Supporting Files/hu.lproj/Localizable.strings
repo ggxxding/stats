@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Tartsa lenyomva az Option vagy a Shift billentyűt, vagy mindkettőt.";
 "Combined details" = "Kombinált részletek"; // gemma4:31b
 "Spacing" = "Helyköz";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Fájl választása"; // gemma4:31b
 "Stress tests" = "Terhelési tesztek"; // gemma4:31b
 "Keep the menubar items position" = "Menüsáv-elemek pozíciójának megtartása"; // qwen3.8:27b

@@ -506,16 +506,23 @@ public class MenuBar {
         })
     }
     
-    private func recalculateWidth() {
+    public func syncFrameWidth() {
         guard self.oneView, self.active else { return }
         
         let w = self.activeWidgets.isEmpty ? 0 : self.activeWidgets.map({ $0.item.frame.width }).reduce(0, +) +
             (CGFloat(self.activeWidgets.count - 1) * self.widgetSpacing) +
             self.outerPadding * 2
-        self.menuBarItem?.length = w
-        self.view.setFrameSize(NSSize(width: w, height: Constants.Widget.height))
-        
+        if self.view.frame.width != w {
+            self.menuBarItem?.length = w
+            self.view.setFrameSize(NSSize(width: w, height: Constants.Widget.height))
+        }
         self.view.recalculate(self.sortedWidgets, outerPadding: self.outerPadding, spacing: self.widgetSpacing)
+    }
+    
+    private func recalculateWidth() {
+        guard self.oneView, self.active else { return }
+        
+        self.syncFrameWidth()
         self.callback?()
     }
     
@@ -546,6 +553,9 @@ public class MenuBar {
             self.oneView = true
             self.setupMenuBarItem(false)
         } else {
+            self.widgets.forEach { w in
+                (w.item as? BarChart)?.setGroupPosition(.alone)
+            }
             self.oneView = Store.shared.bool(key: "\(self.moduleName)_oneView", defaultValue: false)
             self.setupMenuBarItem(self.oneView && self.active)
         }

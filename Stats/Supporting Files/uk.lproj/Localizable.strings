@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Утримуйте Option або Shift чи обидві клавіші.";
 "Combined details" = "Комбіновані деталі";
 "Spacing" = "Інтервал";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "Виберіть файл";
 "Stress tests" = "Стрес-тести";
 "Keep the menubar items position" = "Зберігати розташування елементів панелі меню"; // qwen3.8:27b

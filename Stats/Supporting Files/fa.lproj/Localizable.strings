@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Option یا Shift یا هر دو را نگه دارید.";
 "Combined details" = "جزئیات ترکیبی"; // translategemma:4b
 "Spacing" = "فاصله"; // translategemma:4b
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "انتخاب فایل"; // gemma4:31b
 "Stress tests" = "تست‌های استرس"; // gemma4:31b
 "Keep the menubar items position" = "حفظ جایگاه عناصر نوار منو"; // qwen3.8:27b

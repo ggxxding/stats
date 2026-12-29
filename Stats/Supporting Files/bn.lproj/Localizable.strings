@@ -179,6 +179,7 @@
 "Hold Option or Shift, or both." = "Option বা Shift, অথবা দুটোই চেপে ধরে রাখুন।";
 "Combined details" = "সম্মিলিত বিবরণ";
 "Spacing" = "ব্যবধান";
+"Merge adjacent bar charts" = "Merge adjacent bar charts";
 "Choose file" = "ফাইল নির্বাচন করুন";
 "Stress tests" = "স্ট্রেস টেস্ট";
 "Keep the menubar items position" = "মেনুবার আইটেমগুলোর অবস্থান রক্ষা করুন"; // qwen3.8:27b
